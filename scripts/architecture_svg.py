@@ -1,40 +1,34 @@
-"""Generate docs/architecture.svg: one broadcast clip to a 3D trajectory, in three lanes.
+"""Generate docs/architecture.svg as a hand-drawn, Excalidraw-style sketch: one broadcast clip to a 3D trajectory, in three lanes.
 
 Laid out by hand; edit the coordinates below and rerun `python3 scripts/architecture_svg.py`.
-Colours follow the reader's light or dark theme through a media query inside the SVG.
+Needs fonttools (`pip install fonttools`). Text is drawn as outlines in Virgil, Excalidraw's
+handwriting font (SIL OFL, scripts/fonts/), so the SVG renders the same everywhere. Seeded, so reruns match.
 """
 
+import math
+import random
 from pathlib import Path
-from xml.sax.saxutils import escape
 
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.ttLib import TTFont
+
+NAME = "PingSight pipeline"
+STROKE, FILL = "#e03131", "#ff8787"  # Excalidraw palette: stroke and hachure fill
 W, H = 920, 412
 BW, BH = 176, 58
 
-STYLE = """
-.box{fill:#ffffff;stroke:#d0d7de}.acc{stroke:#0369a1;stroke-width:1.5}.dash{stroke-dasharray:4 3}
-.t{fill:#1f2328;font:600 13px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-.s{fill:#59636e;font:11px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-.l{fill:#59636e;font:11.5px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-.lane{fill:#8c959f;font:600 10.5px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;letter-spacing:.06em}
-.lane,.l{paint-order:stroke;stroke:#ffffff;stroke-width:5px;stroke-linejoin:round}.rule{stroke:#e5e7eb}.w{fill:none;stroke:#8c959f;stroke-width:1.25}.ah{fill:#8c959f}
-.wa{stroke:#0369a1}.aha{fill:#0369a1}
-@media (prefers-color-scheme:dark){.box{fill:#161b22;stroke:#3d444d}.acc{stroke:#38bdf8}
-.t{fill:#e6edf3}.s,.l{fill:#9198a1}.lane{fill:#6e7681}.lane,.l{stroke:#0d1117}.rule{stroke:#262c36}.w{stroke:#6e7681}
-.ah{fill:#6e7681}.wa{stroke:#38bdf8}.aha{fill:#38bdf8}}
-"""
-
 LANES = [  # (label, y of the rule above the lane)
-    ("2D PERCEPTION · DASHED = LEARNED MODEL FROM KIENZLE ET AL.", 0),
-    ("GEOMETRY AND PHYSICS · SOLID ACCENT = ADDED BY PINGSIGHT", 150),
-    ("ANALYTICS AND OUTPUT", 300),
+    ("2D perception · dashed = learned model from Kienzle et al.", 0),
+    ("Geometry and physics · filled = added by PingSight", 150),
+    ("Analytics and output", 300),
 ]
 
 # id: (x, y, title, subtitle, style)
 BOXES = {
     "video": (40, 52, "Broadcast clip", "one camera · MP4", ""),
-    "frames": (260, 52, "Frame triplets", "t−1 · t · t+1", ""),
+    "frames": (260, 52, "Frame triplets", "t-1 · t · t+1", ""),
     "detect": (480, 52, "Ball + table", "2 models each", "dash"),
-    "filter": (700, 52, "Agreement filter", "≤ 20 px · DBSCAN", ""),
+    "filter": (700, 52, "Agreement filter", "within 20 px · DBSCAN", ""),
     "calib": (700, 202, "Camera calibration", "DLT · LM · RANSAC", ""),
     "gate": (480, 202, "Geometry gate", "reject bad cameras", "acc"),
     "contacts": (260, 202, "Contacts", "bounce vs racket hit", "acc"),
@@ -50,40 +44,138 @@ WIRES = [
     ([(216, 81), (260, 81)], "", 0, 0, "middle", False),
     ([(436, 81), (480, 81)], "", 0, 0, "middle", False),
     ([(656, 81), (700, 81)], "", 0, 0, "middle", False),
-    ([(788, 110), (788, 202)], "13 table keypoints", 796, 160, "start", False),
+    ([(788, 110), (788, 202)], "13 table keypoints", 780, 160, "end", False),
     ([(700, 231), (656, 231)], "", 0, 0, "middle", False),
     ([(480, 231), (436, 231)], "", 0, 0, "middle", False),
     ([(260, 231), (216, 231)], "", 0, 0, "middle", False),
-    ([(128, 260), (128, 352)], "metric 3D arc", 136, 310, "start", True),
+    ([(128, 260), (128, 352)], "metric 3D arc", 136, 286, "start", True),
     ([(216, 381), (260, 381)], "", 0, 0, "middle", False),
     ([(436, 381), (480, 381)], "", 0, 0, "middle", False),
     ([(656, 381), (700, 381)], "", 0, 0, "middle", False),
 ]
 
+
+FONT = Path(__file__).resolve().parent / "fonts" / "Virgil.ttf"  # SIL OFL 1.1, see fonts/OFL.txt
+INK, MUTED, PAPER = "#1e1e1e", "#5c5f66", "#ffffff"
+
+
+class Hand:
+    """Virgil text drawn as outlines, so the SVG needs no font on the reader's machine."""
+
+    def __init__(self) -> None:
+        font = TTFont(FONT)
+        self.glyphs = font.getGlyphSet()
+        self.cmap = font.getBestCmap()
+        self.hmtx = font["hmtx"]
+        self.upm = font["head"].unitsPerEm
+        self.used: dict[str, str] = {}
+
+    def width(self, text: str, size: float) -> float:
+        return sum(self.hmtx[self.cmap[ord(c)]][0] for c in text) * size / self.upm
+
+    def path(self, text: str, x: float, y: float, size: float, fill: str, anchor: str = "start") -> str:
+        missing = [c for c in text if ord(c) not in self.cmap]
+        assert not missing, f"Virgil has no glyph for {missing!r} in {text!r}"
+        if anchor == "middle":
+            x -= self.width(text, size) / 2
+        elif anchor == "end":
+            x -= self.width(text, size)
+        s = size / self.upm
+        uses, adv = [], 0
+        for c in text:
+            name = self.cmap[ord(c)]
+            if c != " ":
+                gid = self.used.setdefault(name, f"g{len(self.used)}")
+                uses.append(f'<use href="#{gid}" x="{adv}"/>')
+            adv += self.hmtx[name][0]
+        return f'<g fill="{fill}" transform="translate({x:.1f} {y:.1f}) scale({s:.5f} {-s:.5f})">{"".join(uses)}</g>'
+
+    def defs(self) -> str:
+        """Each glyph once, in font units; text above reuses them."""
+        out = []
+        for name, gid in self.used.items():
+            pen = SVGPathPen(self.glyphs, ntos=lambda v: str(round(v)))
+            self.glyphs[name].draw(pen)
+            out.append(f'<path id="{gid}" d="{pen.getCommands()}"/>')
+        return f"<defs>{''.join(out)}</defs>"
+
+
+def stroke(x1: float, y1: float, x2: float, y2: float, rnd: random.Random, rough: float = 1.0) -> str:
+    """One rough.js-style stroke: a cubic that bows a little off the straight line."""
+    length = math.hypot(x2 - x1, y2 - y1)
+    off = min(1.6, length / 40) * rough
+    bow = rough * min(length, 300) / 200
+
+    def j() -> float:
+        return rnd.uniform(-off, off)
+
+    mx, my = bow * (y2 - y1) / max(length, 1), bow * (x1 - x2) / max(length, 1)
+    d = rnd.uniform(0.2, 0.4)
+    c1 = (x1 + (x2 - x1) * d + mx * 3 + j(), y1 + (y2 - y1) * d + my * 3 + j())
+    c2 = (x1 + (x2 - x1) * 2 * d + mx * 3 + j(), y1 + (y2 - y1) * 2 * d + my * 3 + j())
+    return (f"M{x1 + j():.1f} {y1 + j():.1f}C{c1[0]:.1f} {c1[1]:.1f} {c2[0]:.1f} {c2[1]:.1f} "
+            f"{x2 + j():.1f} {y2 + j():.1f}")
+
+
+def line(x1: float, y1: float, x2: float, y2: float, rnd: random.Random, color: str, width: float = 1.6,
+         dash: str = "") -> str:
+    """Two passes, like Excalidraw's default "artist" sloppiness."""
+    d = stroke(x1, y1, x2, y2, rnd) + stroke(x1, y1, x2, y2, rnd, 0.6)
+    da = f' stroke-dasharray="{dash}"' if dash else ""
+    return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round"{da}/>'
+
+
+def box(x: float, y: float, w: float, h: float, rnd: random.Random, color: str, fill: str, dash: str,
+        clip: str) -> list[str]:
+    out = []
+    if fill:  # hachure at -41 degrees, Excalidraw's default fill
+        out.append(f'<clipPath id="{clip}"><rect x="{x + 2}" y="{y + 2}" width="{w - 4}" height="{h - 4}"/></clipPath>')
+        hatch = "".join(stroke(x + i, y + h + 4, x + i + h * 1.15, y - 4, rnd, 0.5) for i in range(-int(h * 1.15), int(w), 13))
+        out.append(f'<path d="{hatch}" clip-path="url(#{clip})" fill="none" stroke="{fill}" stroke-width="1.2" stroke-opacity="0.75"/>')
+    o = 3  # corners overshoot, as a hand-drawn rectangle does
+    for a, b in [((x - o, y), (x + w + o, y)), ((x + w, y - o), (x + w, y + h + o)),
+                 ((x + w + o, y + h), (x - o, y + h)), ((x, y + h + o), (x, y - o))]:
+        out.append(line(*a, *b, rnd, color, 1.8, dash))
+    return out
+
+
 def svg() -> str:
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
-           'role="img" aria-label="PingSight architecture">',
-           f"<style>{STYLE}</style>",
-           '<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" '
-           'orient="auto"><path class="ah" d="M0 0L8 4L0 8z"/></marker>'
-           '<marker id="aa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" '
-           'orient="auto"><path class="aha" d="M0 0L8 4L0 8z"/></marker></defs>']
+    rnd = random.Random(7)
+    hand = Hand()
+    h = max([H] + [y + BH + 26 for _, y, *_ in BOXES.values()] + [y + 22 for pts, *_ in WIRES for _, y in pts])
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" '
+           f'aria-label="{NAME}">', f'<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>']
     for _, y in LANES:
         if y:
-            out.append(f'<line class="rule" x1="24" y1="{y}" x2="{W - 24}" y2="{y}"/>')
+            out.append(line(24, y, W - 24, y, rnd, "#c9ccd1", 1.2, "5 7"))
+    for i, (x, y, title, sub, style) in enumerate(BOXES.values()):
+        accent = style == "acc"
+        out += box(x, y, BW, BH, rnd, STROKE if accent else INK, FILL if accent else "", "7 6" if style == "dash" else "",
+                   f"h{i}")
     for pts, label, lx, ly, anchor, acc in WIRES:
-        d = " ".join(f"{x},{y}" for x, y in pts)
-        out.append(f'<polyline class="w{" wa" if acc else ""}" points="{d}" '
-                   f'marker-end="url(#{"aa" if acc else "a"})"/>')
-        out.append(f'<text class="l" x="{lx}" y="{ly}" text-anchor="{anchor}">{escape(label)}</text>')
-    for label, y in LANES:  # after the wires, so the label halo masks any wire crossing it
-        out.append(f'<text class="lane" x="40" y="{y + 30}">{escape(label)}</text>')
-    for x, y, title, sub, style in BOXES.values():
-        assert len(title) <= 20 and len(sub) <= 23, (title, sub)  # fits a 176 px box
-        assert len(title) <= 26 and len(sub) <= 26, (title, sub)  # fits a 196 px box
-        out.append(f'<rect class="box {style}" x="{x}" y="{y}" width="{BW}" height="{BH}" rx="6"/>')
-        out.append(f'<text class="t" x="{x + 14}" y="{y + 24}">{escape(title)}</text>')
-        out.append(f'<text class="s" x="{x + 14}" y="{y + 43}">{escape(sub)}</text>')
+        color = STROKE if acc else "#495057"
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            out.append(line(ax, ay, bx, by, rnd, color, 1.6))
+        (ax, ay), (bx, by) = pts[-2], pts[-1]
+        ang = math.atan2(by - ay, bx - ax)
+        for turn in (2.65, -2.65):  # arrowhead: two short strokes
+            out.append(line(bx, by, bx + 11 * math.cos(ang + turn), by + 11 * math.sin(ang + turn), rnd, color, 1.6))
+        if label:
+            w = hand.width(label, 14)
+            left = {"start": lx, "middle": lx - w / 2, "end": lx - w}[anchor]
+            out.append(f'<rect x="{left - 3:.1f}" y="{ly - 12}" width="{w + 6:.1f}" height="17" fill="{PAPER}"/>')
+            out.append(hand.path(label, lx, ly, 14, MUTED, anchor))
+    for label, y in LANES:
+        w = hand.width(label, 15)
+        out.append(f'<rect x="36" y="{y + 16}" width="{w + 8:.1f}" height="19" fill="{PAPER}"/>')
+        out.append(hand.path(label, 40, y + 30, 15, MUTED))
+    for x, y, title, sub, _ in BOXES.values():
+        ts = min(19.0, (BW - 22) / max(hand.width(title, 1), 1))
+        ss = min(14.5, (BW - 22) / max(hand.width(sub, 1), 1))
+        assert ts >= 14 and ss >= 11, f"text too long for its box: {title!r} / {sub!r}"
+        out.append(hand.path(title, x + 12, y + 25, ts, INK))
+        out.append(hand.path(sub, x + 12, y + 45, ss, MUTED))
+    out.append(hand.defs())
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
