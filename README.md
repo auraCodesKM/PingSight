@@ -122,7 +122,7 @@ Added in PingSight:
 
 ## Architecture
 
-![PingSight pipeline in three lanes. 2D perception: broadcast clip, frame triplets, ball and table detectors, agreement filter. Geometry and physics: camera calibration, geometry gate, contact classification, physics fit. Output: zones, physics audit, data, visualizer.](docs/architecture.svg)
+![PingSight: a broadcast clip goes through reused detectors, calibration and uplifting model from Kienzle et al., then PingSight contacts, geometry gate, physics fit and zones, producing trajectory, events and visualizations.](docs/architecture.svg)
 
 Drawn from this repository's write-ups; the implementation is in a private repository.
 
