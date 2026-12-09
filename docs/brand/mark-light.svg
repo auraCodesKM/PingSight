@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" role="img" aria-label="PingSight">
+  <title>PingSight</title>
+  <path d="M2.5 25.5H29.5" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M16 25.5V20" stroke="#1f2328" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M3 13C7 4.5 15 4 21 25M21 25C22.5 19 24.5 15.5 26.5 13.5" fill="none" stroke="#0369a1" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2.2 2.6"/>
+  <circle cx="27" cy="13" r="2.6" fill="#0369a1"/>
+</svg>

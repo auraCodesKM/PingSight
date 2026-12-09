@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mark-dark.svg">
+  <img src="docs/brand/mark-light.svg" width="88" alt="PingSight mark: a ball arc bouncing on a table">
+</picture>
+
 # PingSight
 
 **Recovers metric 3D ball trajectories, bounce events and landing zones from a single broadcast camera, run across 519
@@ -117,50 +122,9 @@ Added in PingSight:
 
 ## Architecture
 
-```
-┌────────────────────────────────────────────────────────────────────┐
-│                         PINGSIGHT PIPELINE                         │
-│                                                                    │
-│  MP4 Input                                                         │
-│     │                                                              │
-│     ▼  ┌────────────────────────────────────────────────────┐     │
-│        │           STAGE 1 — 2D PERCEPTION                  │     │
-│        │  Frame triplet (t-1, t, t+1)                       │     │
-│        │  ┌─────────────────────┐  ┌──────────────────────┐ │     │
-│        │  │  Ball Detection     │  │  Table Detection     │ │     │
-│        │  │  Model A + Model B  │  │  Model A + Model B   │ │     │
-│        │  │  → agree ≤ 20 px    │  │  → 13 keypoints      │ │     │
-│        │  │                     │  │  → DBSCAN filter     │ │     │
-│        │  └──────────┬──────────┘  └──────────┬───────────┘ │     │
-│        └─────────────┼─────────────────────────┼─────────────┘     │
-│                      │                         │                   │
-│     ▼  ┌─────────────┼─────────────────────────▼─────────────┐    │
-│        │           STAGE 2 — CAMERA CALIBRATION               │    │
-│        │  DLT + Levenberg-Marquardt + RANSAC                   │    │
-│        │  + camera geometry gate                               │    │
-│        └─────────────────────────────────┬────────────────────┘    │
-│                                          │                         │
-│     ▼  ┌─────────────────────────────────▼────────────────────┐    │
-│        │           STAGE 3 — CONTACTS + PHYSICS FIT            │    │
-│        │  2D contact candidates → bounce / hit classification  │    │
-│        │  Z(t) gravity parabola per arc, solved jointly        │    │
-│        │  X,Y = camera ray ∩ plane z = Z(t)                    │    │
-│        │  learned uplifting model → height prior               │    │
-│        └─────────────────────────────────┬────────────────────┘    │
-│                                          │                         │
-│     ▼  ┌─────────────────────────────────▼────────────────────┐    │
-│        │           STAGE 4 — ANALYTICS                          │    │
-│        │  Zone classification (18 zones) · prev/curr/next       │    │
-│        │  Physics audit                                         │    │
-│        └──────────────────┬──────────────────┬─────────────────┘    │
-│                           │                  │                      │
-│     ┌─────────────────────▼──┐   ┌───────────▼───────────────┐     │
-│     │   DATA                  │   │   VISUALIZER              │     │
-│     │  trajectory.csv         │   │  frames · MP4 · GIF       │     │
-│     │  events.json            │   │  3D trajectory plot       │     │
-│     └────────────────────────┘   └───────────────────────────┘     │
-└────────────────────────────────────────────────────────────────────┘
-```
+![PingSight pipeline in three lanes. 2D perception: broadcast clip, frame triplets, ball and table detectors, agreement filter. Geometry and physics: camera calibration, geometry gate, contact classification, physics fit. Output: zones, physics audit, data, visualizer.](docs/architecture.svg)
+
+Drawn from this repository's write-ups; the implementation is in a private repository.
 
 ### Zone grid
 

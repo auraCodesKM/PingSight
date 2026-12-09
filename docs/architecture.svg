@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 412" width="920" height="412" role="img" aria-label="PingSight architecture">
+<style>
+.box{fill:#ffffff;stroke:#d0d7de}.acc{stroke:#0369a1;stroke-width:1.5}.dash{stroke-dasharray:4 3}
+.t{fill:#1f2328;font:600 13px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.s{fill:#59636e;font:11px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.l{fill:#59636e;font:11.5px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.lane{fill:#8c959f;font:600 10.5px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;letter-spacing:.06em}
+.lane,.l{paint-order:stroke;stroke:#ffffff;stroke-width:5px;stroke-linejoin:round}.rule{stroke:#e5e7eb}.w{fill:none;stroke:#8c959f;stroke-width:1.25}.ah{fill:#8c959f}
+.wa{stroke:#0369a1}.aha{fill:#0369a1}
+@media (prefers-color-scheme:dark){.box{fill:#161b22;stroke:#3d444d}.acc{stroke:#38bdf8}
+.t{fill:#e6edf3}.s,.l{fill:#9198a1}.lane{fill:#6e7681}.lane,.l{stroke:#0d1117}.rule{stroke:#262c36}.w{stroke:#6e7681}
+.ah{fill:#6e7681}.wa{stroke:#38bdf8}.aha{fill:#38bdf8}}
+</style>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="ah" d="M0 0L8 4L0 8z"/></marker><marker id="aa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="aha" d="M0 0L8 4L0 8z"/></marker></defs>
+<line class="rule" x1="24" y1="150" x2="896" y2="150"/>
+<line class="rule" x1="24" y1="300" x2="896" y2="300"/>
+<polyline class="w" points="216,81 260,81" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<polyline class="w" points="436,81 480,81" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<polyline class="w" points="656,81 700,81" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<polyline class="w" points="788,110 788,202" marker-end="url(#a)"/>
+<text class="l" x="796" y="160" text-anchor="start">13 table keypoints</text>
+<polyline class="w" points="700,231 656,231" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<polyline class="w" points="480,231 436,231" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<polyline class="w" points="260,231 216,231" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<polyline class="w wa" points="128,260 128,352" marker-end="url(#aa)"/>
+<text class="l" x="136" y="310" text-anchor="start">metric 3D arc</text>
+<polyline class="w" points="216,381 260,381" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<polyline class="w" points="436,381 480,381" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<polyline class="w" points="656,381 700,381" marker-end="url(#a)"/>
+<text class="l" x="0" y="0" text-anchor="middle"></text>
+<text class="lane" x="40" y="30">2D PERCEPTION · DASHED = LEARNED MODEL FROM KIENZLE ET AL.</text>
+<text class="lane" x="40" y="180">GEOMETRY AND PHYSICS · SOLID ACCENT = ADDED BY PINGSIGHT</text>
+<text class="lane" x="40" y="330">ANALYTICS AND OUTPUT</text>
+<rect class="box " x="40" y="52" width="176" height="58" rx="6"/>
+<text class="t" x="54" y="76">Broadcast clip</text>
+<text class="s" x="54" y="95">one camera · MP4</text>
+<rect class="box " x="260" y="52" width="176" height="58" rx="6"/>
+<text class="t" x="274" y="76">Frame triplets</text>
+<text class="s" x="274" y="95">t−1 · t · t+1</text>
+<rect class="box dash" x="480" y="52" width="176" height="58" rx="6"/>
+<text class="t" x="494" y="76">Ball + table</text>
+<text class="s" x="494" y="95">2 models each</text>
+<rect class="box " x="700" y="52" width="176" height="58" rx="6"/>
+<text class="t" x="714" y="76">Agreement filter</text>
+<text class="s" x="714" y="95">≤ 20 px · DBSCAN</text>
+<rect class="box " x="700" y="202" width="176" height="58" rx="6"/>
+<text class="t" x="714" y="226">Camera calibration</text>
+<text class="s" x="714" y="245">DLT · LM · RANSAC</text>
+<rect class="box acc" x="480" y="202" width="176" height="58" rx="6"/>
+<text class="t" x="494" y="226">Geometry gate</text>
+<text class="s" x="494" y="245">reject bad cameras</text>
+<rect class="box acc" x="260" y="202" width="176" height="58" rx="6"/>
+<text class="t" x="274" y="226">Contacts</text>
+<text class="s" x="274" y="245">bounce vs racket hit</text>
+<rect class="box acc" x="40" y="202" width="176" height="58" rx="6"/>
+<text class="t" x="54" y="226">Physics fit</text>
+<text class="s" x="54" y="245">gravity arc per segment</text>
+<rect class="box acc" x="40" y="352" width="176" height="58" rx="6"/>
+<text class="t" x="54" y="376">Zones</text>
+<text class="s" x="54" y="395">18 table zones</text>
+<rect class="box " x="260" y="352" width="176" height="58" rx="6"/>
+<text class="t" x="274" y="376">Physics audit</text>
+<text class="s" x="274" y="395">flags implausible arcs</text>
+<rect class="box " x="480" y="352" width="176" height="58" rx="6"/>
+<text class="t" x="494" y="376">Data</text>
+<text class="s" x="494" y="395">trajectory · events</text>
+<rect class="box " x="700" y="352" width="176" height="58" rx="6"/>
+<text class="t" x="714" y="376">Visualizer</text>
+<text class="s" x="714" y="395">frames · MP4 · 3D plot</text>
+</svg>
